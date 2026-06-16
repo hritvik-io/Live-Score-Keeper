@@ -13,10 +13,8 @@ import {
   getGroupStandings,
 } from "@/lib/tournament-logic";
 
-const MENS_BASE = 16;
-const MENS_MAX = 20;
-const MIXED_BASE = 8;
-const MIXED_MAX = 10;
+const TEAMS_BASE = 16;
+const TEAMS_MAX = 32;
 
 function nanoid() {
   return Math.random().toString(36).slice(2, 9);
@@ -28,8 +26,7 @@ function makeTeam(category: string): Team {
 
 function makeDefaultTeams(): Team[] {
   const teams: Team[] = [];
-  for (let i = 0; i < MENS_BASE; i++) teams.push(makeTeam("mens"));
-  for (let i = 0; i < MIXED_BASE; i++) teams.push(makeTeam("mixed"));
+  for (let i = 0; i < TEAMS_BASE; i++) teams.push(makeTeam("main"));
   return teams;
 }
 
@@ -612,13 +609,8 @@ export function AdminView() {
 
   const currentLogos = localLogos ?? logos;
 
-  const mensTeams = teams.filter((t) => t.category === "mens");
-  const mixedTeams = teams.filter((t) => t.category === "mixed");
-
-  const setMensTeams = (ts: Team[]) =>
-    setLocalTeams([...ts, ...mixedTeams]);
-  const setMixedTeams = (ts: Team[]) =>
-    setLocalTeams([...mensTeams, ...ts]);
+  const allTeams = teams.filter((t) => t.category === "main" || !t.category || true);
+  const setAllTeams = (ts: Team[]) => setLocalTeams(ts);
 
   const handleGenerateDraw = () => {
     const stateWithTeams: TournamentState = {
@@ -745,21 +737,12 @@ export function AdminView() {
             </h2>
 
             <TeamSection
-              label="Men's Doubles"
-              categoryId="mens"
-              base={MENS_BASE}
-              max={MENS_MAX}
-              teams={mensTeams}
-              onTeamsChange={setMensTeams}
-            />
-
-            <TeamSection
-              label="Mixed Doubles"
-              categoryId="mixed"
-              base={MIXED_BASE}
-              max={MIXED_MAX}
-              teams={mixedTeams}
-              onTeamsChange={setMixedTeams}
+              label="Teams"
+              categoryId="main"
+              base={TEAMS_BASE}
+              max={TEAMS_MAX}
+              teams={allTeams}
+              onTeamsChange={setAllTeams}
             />
 
             {/* Sponsor Logos */}
@@ -826,26 +809,9 @@ export function AdminView() {
         ) : (
           /* ── LIVE PHASE ── */
           <>
-            {/* Division Tabs */}
-            <div className="flex gap-2 bg-gray-200 p-1 rounded-xl">
-              {state.categories.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => setActiveDivision(c.id)}
-                  className={`flex-1 py-2.5 font-black uppercase text-xs tracking-wider rounded-lg transition-all ${
-                    activeDivision === c.id
-                      ? "bg-[#0a1628] text-[#b8e01a] shadow"
-                      : "text-gray-500 hover:text-gray-700"
-                  }`}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-
-            {state.categories
-              .filter((c) => c.id === activeDivision)
-              .map((cat) => {
+            {(() => {
+                const cat = state.categories[0];
+                if (!cat) return null;
                 const subTab = activeSubTab[cat.id] ?? "matches";
                 const groupMatches = cat.matches.filter(
                   (m) => m.group != null,
@@ -975,7 +941,7 @@ export function AdminView() {
                     )}
                   </div>
                 );
-              })}
+              })()}
           </>
         )}
       </main>

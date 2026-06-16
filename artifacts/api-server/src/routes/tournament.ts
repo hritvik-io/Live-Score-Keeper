@@ -11,19 +11,10 @@ const DEFAULT_STATE = {
   teams: [],
   categories: [
     {
-      id: "mens",
-      label: "Men's Doubles",
+      id: "main",
+      label: "Tournament",
       numTeams: 16,
       numGroups: 4,
-      groups: [],
-      matches: [],
-      knockoutGenerated: false,
-    },
-    {
-      id: "mixed",
-      label: "Mixed Doubles",
-      numTeams: 8,
-      numGroups: 2,
       groups: [],
       matches: [],
       knockoutGenerated: false,
