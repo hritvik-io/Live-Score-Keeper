@@ -1,7 +1,8 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { usePostState, usePostLogos } from "@workspace/api-client-react";
 import type { TournamentState, Team, Category } from "@workspace/api-client-react";
+import { PinGate } from "./PinGate";
 import {
   generateDraw,
   scoreMatch,
@@ -207,11 +208,13 @@ function MatchCard({
   state,
   onScore,
   onUndo,
+  canScore = true,
 }: {
   match: TournamentState["categories"][0]["matches"][0];
   state: TournamentState;
   onScore: (id: string, teamA: boolean) => void;
   onUndo: (id: string) => void;
+  canScore?: boolean;
 }) {
   const m = match;
   const tA = state.teams.find((t) => t.id === m.teamA);
@@ -273,7 +276,7 @@ function MatchCard({
           )}
           <button
             onClick={() => onScore(m.id, true)}
-            disabled={m.status === "done"}
+            disabled={m.status === "done" || !canScore}
             className={`w-full mt-2 py-4 rounded-lg text-3xl font-black transition-all active:scale-95 disabled:opacity-50 ${
               leading === "A"
                 ? "bg-[#0a1628] text-[#b8e01a]"
@@ -298,7 +301,7 @@ function MatchCard({
           )}
           <button
             onClick={() => onScore(m.id, false)}
-            disabled={m.status === "done"}
+            disabled={m.status === "done" || !canScore}
             className={`w-full mt-2 py-4 rounded-lg text-3xl font-black transition-all active:scale-95 disabled:opacity-50 ${
               leading === "B"
                 ? "bg-[#0a1628] text-[#b8e01a]"
@@ -314,7 +317,7 @@ function MatchCard({
         <div className="mt-3 flex justify-end">
           <button
             onClick={() => onUndo(m.id)}
-            disabled={m.history.length === 0}
+            disabled={m.history.length === 0 || !canScore}
             className="text-xs text-gray-400 underline font-semibold uppercase disabled:opacity-30"
           >
             Undo Last Point
@@ -424,12 +427,14 @@ function KnockoutView({
   onGenerate,
   onScore,
   onUndo,
+  canScore = true,
 }: {
   cat: Category;
   state: TournamentState;
   onGenerate: () => void;
   onScore: (id: string, teamA: boolean) => void;
   onUndo: (id: string) => void;
+  canScore?: boolean;
 }) {
   const koMatches = cat.matches.filter((m) => !m.group && m.group !== 0 && m.round);
   const rounds = ["QF", "SF", "F", "3rd"];
@@ -475,6 +480,7 @@ function KnockoutView({
                     state={state}
                     onScore={onScore}
                     onUndo={onUndo}
+                    canScore={canScore}
                   />
                 ))}
             </div>
@@ -546,13 +552,34 @@ export function AdminView() {
     funrun: string | null;
     picklewars: string | null;
     always: string | null;
+    pin?: string | null;
   } | null>(null);
+
+  // PIN: setup-phase input
+  const [pinInput, setPinInput] = useState("");
+
+  // PIN gate: whether this device has been unlocked this session
+  const [pinUnlocked, setPinUnlocked] = useState<boolean>(() => {
+    return !!sessionStorage.getItem("scorer_pin");
+  });
+  // view-only: user explicitly opted out of PIN entry
+  const [viewOnly, setViewOnly] = useState(false);
 
   const [activeDivision, setActiveDivision] = useState("mens");
   const [activeSubTab, setActiveSubTab] = useState<Record<string, string>>({
     mens: "matches",
     mixed: "matches",
   });
+
+  // Validate previously stored sessionStorage PIN against the actual PIN
+  useEffect(() => {
+    const storedPin = sessionStorage.getItem("scorer_pin");
+    const actualPin = (logos as any)?.pin as string | null | undefined;
+    if (storedPin && actualPin && storedPin !== actualPin) {
+      sessionStorage.removeItem("scorer_pin");
+      setPinUnlocked(false);
+    }
+  }, [logos]);
 
   if (!state) {
     return (
@@ -562,6 +589,19 @@ export function AdminView() {
           <p className="font-bold uppercase tracking-widest text-[#b8e01a]">Connecting...</p>
         </div>
       </div>
+    );
+  }
+
+  // PIN gate — check if a PIN is required and not yet unlocked
+  const actualPin = (logos as any)?.pin as string | null | undefined;
+  const pinRequired = !!actualPin;
+  if (pinRequired && !pinUnlocked && !viewOnly) {
+    return (
+      <PinGate
+        expectedPin={actualPin!}
+        onUnlocked={() => setPinUnlocked(true)}
+        onViewOnly={() => setViewOnly(true)}
+      />
     );
   }
 
@@ -586,6 +626,17 @@ export function AdminView() {
       teams,
     };
     const nextState = generateDraw(stateWithTeams);
+    // Save PIN (if set) before transitioning to live phase
+    const pinToSave = pinInput.trim().length === 4 ? pinInput.trim() : null;
+    const logosWithPin = {
+      ...(currentLogos ?? { funrun: null, picklewars: null, always: null }),
+      pin: pinToSave,
+    };
+    if (pinToSave) {
+      postLogos.mutate({ data: logosWithPin });
+      sessionStorage.setItem("scorer_pin", pinToSave);
+      setPinUnlocked(true);
+    }
     postState.mutate({ data: nextState });
     setLocalTeams(null);
   };
@@ -611,10 +662,14 @@ export function AdminView() {
     slot: "funrun" | "picklewars" | "always",
     val: string | null,
   ) => {
-    const next = { ...(currentLogos ?? { funrun: null, picklewars: null, always: null }), [slot]: val };
+    const base = currentLogos ?? { funrun: null, picklewars: null, always: null };
+    const next = { ...base, [slot]: val };
     setLocalLogos(next);
     postLogos.mutate({ data: next });
   };
+
+  // Only available in admin (scorer) mode
+  const canScore = !viewOnly;
 
   const handleResetTournament = () => {
     if (window.confirm("Reset the entire tournament? All data will be cleared.")) {
@@ -657,7 +712,12 @@ export function AdminView() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          {state.setup && (
+          {viewOnly && (
+            <span className="text-xs font-black text-amber-400 uppercase tracking-wider bg-amber-400/10 px-2 py-1 rounded-full">
+              View Only
+            </span>
+          )}
+          {state.setup && canScore && (
             <button
               onClick={handleResetTournament}
               className="text-xs text-red-400 underline font-semibold"
@@ -726,10 +786,38 @@ export function AdminView() {
               </div>
             </div>
 
+            {/* Scorer PIN */}
+            <div className="bg-white rounded-xl border border-gray-200 p-4">
+              <h3 className="font-black uppercase text-xs tracking-widest text-gray-500 mb-1">
+                Scorer PIN (optional)
+              </h3>
+              <p className="text-xs text-gray-400 mb-3">
+                Set a 4-digit PIN so only scorers can change scores. Leave blank for open access.
+              </p>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="e.g. 1234"
+                value={pinInput}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, "").slice(0, 4);
+                  setPinInput(v);
+                }}
+                className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-2xl font-black text-center tracking-[0.5em] focus:outline-none focus:border-[#b8e01a] transition-colors"
+              />
+              {pinInput.length > 0 && pinInput.length < 4 && (
+                <p className="text-xs text-amber-500 mt-1 font-semibold">PIN must be exactly 4 digits</p>
+              )}
+              {pinInput.length === 4 && (
+                <p className="text-xs text-green-600 mt-1 font-semibold">✓ PIN will be set to {pinInput}</p>
+              )}
+            </div>
+
             {/* Generate Draw */}
             <button
               onClick={handleGenerateDraw}
-              disabled={postState.isPending}
+              disabled={postState.isPending || (pinInput.length > 0 && pinInput.length < 4)}
               className="w-full bg-[#b8e01a] text-[#0a1628] font-black uppercase tracking-widest py-5 rounded-xl text-lg shadow-lg hover:bg-[#a0c914] active:scale-[0.98] transition-all disabled:opacity-60"
             >
               {postState.isPending ? "Generating..." : "Generate Draw"}
@@ -807,6 +895,7 @@ export function AdminView() {
                                   state={state}
                                   onScore={handleScore}
                                   onUndo={handleUndo}
+                                  canScore={canScore}
                                 />
                               ))}
                             </div>
@@ -825,6 +914,7 @@ export function AdminView() {
                                   state={state}
                                   onScore={handleScore}
                                   onUndo={handleUndo}
+                                  canScore={canScore}
                                 />
                               ))}
                             </div>
@@ -843,6 +933,7 @@ export function AdminView() {
                                   state={state}
                                   onScore={handleScore}
                                   onUndo={handleUndo}
+                                  canScore={canScore}
                                 />
                               ))}
                             </div>
@@ -874,6 +965,7 @@ export function AdminView() {
                         onGenerate={() => handleGenerateKnockout(cat.id)}
                         onScore={handleScore}
                         onUndo={handleUndo}
+                        canScore={canScore}
                       />
                     )}
 
