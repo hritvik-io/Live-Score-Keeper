@@ -3,13 +3,17 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Ahmedabad Pickleball Slam tournament manager API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: tournament
+    description: Tournament state management
+  - name: logos
+    description: Sponsor logo management
 paths:
   /healthz:
     get:
@@ -24,6 +28,86 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /state:
+    get:
+      operationId: getState
+      tags: [tournament]
+      summary: Get tournament state
+      description: Returns the full tournament state
+      responses:
+        "200":
+          description: Current tournament state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TournamentState"
+
+    post:
+      operationId: postState
+      tags: [tournament]
+      summary: Replace tournament state
+      description: Replaces the entire tournament state, persists it, and broadcasts to all WebSocket clients
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TournamentStateInput"
+      responses:
+        "200":
+          description: Updated tournament state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TournamentState"
+
+    delete:
+      operationId: deleteState
+      tags: [tournament]
+      summary: Reset tournament state
+      description: Resets the tournament to default empty state
+      responses:
+        "200":
+          description: Reset tournament state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TournamentState"
+
+  /logos:
+    get:
+      operationId: getLogos
+      tags: [logos]
+      summary: Get sponsor logos
+      description: Returns the current sponsor logo state
+      responses:
+        "200":
+          description: Logos state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogosState"
+
+    post:
+      operationId: postLogos
+      tags: [logos]
+      summary: Replace sponsor logos
+      description: Replaces sponsor logos (base64), persists, and broadcasts to all clients
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogosInput"
+      responses:
+        "200":
+          description: Updated logos state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogosState"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +118,134 @@ components:
       required:
         - status
 
+    MatchHistory:
+      type: array
+      description: Stack of prior [scoreA, scoreB] for undo and audit log
+      items:
+        type: array
+        items:
+          type: number
+
+    Match:
+      type: object
+      required: [id, teamA, teamB, scoreA, scoreB, status, history]
+      properties:
+        id:
+          type: string
+        teamA:
+          type: string
+        teamB:
+          type: string
+        scoreA:
+          type: number
+        scoreB:
+          type: number
+        status:
+          type: string
+          enum: [upcoming, live, done]
+        round:
+          type: ["string", "null"]
+        label:
+          type: ["string", "null"]
+        dependsOn:
+          type: ["string", "null"]
+        history:
+          $ref: "#/components/schemas/MatchHistory"
+        group:
+          type: ["number", "null"]
+
+    Team:
+      type: object
+      required: [id, name, p1, p2, category]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        p1:
+          type: string
+        p2:
+          type: string
+        category:
+          type: string
+
+    Category:
+      type: object
+      required: [id, label, numTeams, numGroups, groups, matches, knockoutGenerated]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        numTeams:
+          type: number
+        numGroups:
+          type: number
+        groups:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Match"
+        knockoutGenerated:
+          type: boolean
+
+    TournamentState:
+      type: object
+      required: [setup, teams, categories]
+      properties:
+        setup:
+          type: boolean
+          description: false = setup phase, true = tournament is live
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/Team"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+
+    TournamentStateInput:
+      type: object
+      required: [setup, teams, categories]
+      properties:
+        setup:
+          type: boolean
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/Team"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+
+    LogosState:
+      type: object
+      required: [funrun, picklewars, always]
+      properties:
+        funrun:
+          type: ["string", "null"]
+          description: Base64 data URL for left sponsor logo
+        picklewars:
+          type: ["string", "null"]
+          description: Base64 data URL for center logo (tournament logo)
+        always:
+          type: ["string", "null"]
+          description: Base64 data URL for right sponsor logo
+
+    LogosInput:
+      type: object
+      required: [funrun, picklewars, always]
+      properties:
+        funrun:
+          type: ["string", "null"]
+        picklewars:
+          type: ["string", "null"]
+        always:
+          type: ["string", "null"]
