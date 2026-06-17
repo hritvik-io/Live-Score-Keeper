@@ -1,8 +1,8 @@
 import type { TournamentState, Match, Team, Category } from "@workspace/api-client-react";
 import { MatchStatus } from "@workspace/api-client-react";
 
-export function isMercyRule(a: number, b: number) {
-  return (a === 7 && b === 0) || (b === 7 && a === 0);
+export function isMercyRule(_a: number, _b: number) {
+  return false;
 }
 
 export function isDeuce(a: number, b: number) {
@@ -10,7 +10,7 @@ export function isDeuce(a: number, b: number) {
 }
 
 export function canEndMatch(a: number, b: number) {
-  return isMercyRule(a, b) || (Math.max(a, b) >= 15 && Math.abs(a - b) >= 2);
+  return Math.max(a, b) >= 15 && Math.abs(a - b) >= 2;
 }
 
 export function generateDraw(state: TournamentState): TournamentState {
