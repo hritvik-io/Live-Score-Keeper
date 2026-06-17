@@ -609,13 +609,28 @@ export function AdminView() {
 
   const currentLogos = localLogos ?? logos;
 
-  const allTeams = teams.filter((t) => t.category === "main" || !t.category || true);
+  // All teams re-tagged as "main" so the draw logic can match them
+  const allTeams = teams.map((t) => ({ ...t, category: "main" }));
   const setAllTeams = (ts: Team[]) => setLocalTeams(ts);
 
   const handleGenerateDraw = () => {
+    const taggedTeams = allTeams; // already tagged as "main"
+    const numGroups = taggedTeams.length <= 8 ? 2 : taggedTeams.length <= 16 ? 4 : taggedTeams.length <= 24 ? 4 : 8;
     const stateWithTeams: TournamentState = {
       ...state,
-      teams,
+      teams: taggedTeams,
+      // Always reset categories to single "main" — needed if DB still has old structure
+      categories: [
+        {
+          id: "main",
+          label: "Tournament",
+          numTeams: taggedTeams.length,
+          numGroups,
+          groups: [],
+          matches: [],
+          knockoutGenerated: false,
+        },
+      ],
     };
     const nextState = generateDraw(stateWithTeams);
     // Save PIN (if set) before transitioning to live phase
