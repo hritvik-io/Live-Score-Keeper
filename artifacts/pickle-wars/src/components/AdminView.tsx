@@ -538,6 +538,160 @@ function HistoryView({ cat, state }: { cat: Category; state: TournamentState }) 
 
 // ── Main AdminView ────────────────────────────────────────────────────────────
 
+const GROUP_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+const GROUP_COLORS = [
+  "border-blue-400 bg-blue-50",
+  "border-purple-400 bg-purple-50",
+  "border-orange-400 bg-orange-50",
+  "border-teal-400 bg-teal-50",
+  "border-pink-400 bg-pink-50",
+  "border-amber-400 bg-amber-50",
+  "border-cyan-400 bg-cyan-50",
+  "border-rose-400 bg-rose-50",
+];
+const GROUP_HEADER_COLORS = [
+  "bg-blue-500",
+  "bg-purple-500",
+  "bg-orange-500",
+  "bg-teal-500",
+  "bg-pink-500",
+  "bg-amber-500",
+  "bg-cyan-500",
+  "bg-rose-500",
+];
+
+function ManualGroupAssigner({
+  teams,
+  numGroups,
+  assign,
+  onAssign,
+}: {
+  teams: Team[];
+  numGroups: number;
+  assign: Record<string, number>;
+  onAssign: (teamId: string, groupIdx: number | null) => void;
+}) {
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const unassigned = teams.filter((t) => assign[t.id] == null);
+  const grouped = Array.from({ length: numGroups }, (_, i) =>
+    teams.filter((t) => assign[t.id] === i),
+  );
+
+  const teamName = (id: string) =>
+    teams.find((t) => t.id === id)?.name || "(unnamed)";
+
+  return (
+    <div className="space-y-4">
+      {/* Unassigned pool */}
+      {unassigned.length > 0 && (
+        <div className="bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl p-3">
+          <p className="text-xs font-black uppercase tracking-wider text-gray-500 mb-2">
+            Unassigned ({unassigned.length})
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {unassigned.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setSelected(selected === t.id ? null : t.id)}
+                className={`px-3 py-1.5 rounded-lg text-sm font-bold border-2 transition-all ${
+                  selected === t.id
+                    ? "bg-[#b8e01a] border-[#b8e01a] text-[#0a1628]"
+                    : "bg-white border-gray-300 text-gray-700 hover:border-[#b8e01a]"
+                }`}
+              >
+                {t.name || "(unnamed)"}
+              </button>
+            ))}
+          </div>
+          {selected && assign[selected] == null && (
+            <div className="mt-3">
+              <p className="text-xs text-gray-500 mb-1.5 font-semibold">
+                Assign "{teamName(selected)}" to:
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from({ length: numGroups }, (_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => {
+                      onAssign(selected, i);
+                      setSelected(null);
+                    }}
+                    className={`px-3 py-1 rounded-lg text-xs font-black text-white ${GROUP_HEADER_COLORS[i]} hover:opacity-90`}
+                  >
+                    Group {GROUP_LABELS[i]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Group boxes */}
+      <div className="grid grid-cols-2 gap-3">
+        {grouped.map((groupTeams, i) => (
+          <div
+            key={i}
+            className={`rounded-xl border-2 overflow-hidden ${GROUP_COLORS[i]}`}
+          >
+            <div
+              className={`px-3 py-1.5 flex items-center justify-between ${GROUP_HEADER_COLORS[i]}`}
+            >
+              <span className="text-white text-xs font-black uppercase tracking-wider">
+                Group {GROUP_LABELS[i]}
+              </span>
+              <span className="text-white/80 text-xs font-bold">
+                {groupTeams.length} teams
+              </span>
+            </div>
+            <div className="p-2 min-h-[56px] space-y-1">
+              {groupTeams.map((t) => (
+                <div
+                  key={t.id}
+                  className={`flex items-center justify-between px-2 py-1 rounded-lg border text-xs font-semibold ${
+                    selected === t.id
+                      ? "bg-[#b8e01a] border-[#b8e01a] text-[#0a1628]"
+                      : "bg-white border-gray-200 text-gray-700"
+                  }`}
+                >
+                  <button
+                    className="flex-1 text-left"
+                    onClick={() => setSelected(selected === t.id ? null : t.id)}
+                  >
+                    {t.name || "(unnamed)"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      onAssign(t.id, null);
+                      setSelected(null);
+                    }}
+                    className="ml-1 text-gray-400 hover:text-red-500 font-black text-xs leading-none"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              {/* Move selected team here */}
+              {selected && assign[selected] !== i && (
+                <button
+                  onClick={() => {
+                    onAssign(selected, i);
+                    setSelected(null);
+                  }}
+                  className="w-full border border-dashed border-gray-400 rounded-lg text-xs text-gray-500 py-1 hover:bg-white/60"
+                >
+                  + Add here
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AdminView() {
   const { state, logos, connected, setStateLocally } = useWebSocket();
   const postState = usePostState();
@@ -561,6 +715,11 @@ export function AdminView() {
   });
   // view-only: user explicitly opted out of PIN entry
   const [viewOnly, setViewOnly] = useState(false);
+
+  // Group assignment mode: auto (random) or manual
+  const [groupMode, setGroupMode] = useState<"auto" | "manual">("auto");
+  // Maps teamId → group index for manual mode
+  const [manualAssign, setManualAssign] = useState<Record<string, number>>({});
 
   const [activeDivision, setActiveDivision] = useState("mens");
   const [activeSubTab, setActiveSubTab] = useState<Record<string, string>>({
@@ -616,6 +775,26 @@ export function AdminView() {
   const handleGenerateDraw = () => {
     const taggedTeams = allTeams; // already tagged as "main"
     const numGroups = taggedTeams.length <= 8 ? 2 : taggedTeams.length <= 16 ? 4 : taggedTeams.length <= 24 ? 4 : 8;
+
+    // Build pre-assigned groups for manual mode
+    let preGroups: string[][] = [];
+    if (groupMode === "manual") {
+      preGroups = Array.from({ length: numGroups }, () => []);
+      taggedTeams.forEach((t) => {
+        const grp = manualAssign[t.id];
+        if (grp != null && grp < numGroups) {
+          preGroups[grp].push(t.id);
+        } else {
+          // unassigned teams fall into first group with fewest teams
+          const minIdx = preGroups.reduce(
+            (mi, g, i) => (g.length < preGroups[mi].length ? i : mi),
+            0,
+          );
+          preGroups[minIdx].push(t.id);
+        }
+      });
+    }
+
     const stateWithTeams: TournamentState = {
       ...state,
       teams: taggedTeams,
@@ -626,7 +805,7 @@ export function AdminView() {
           label: "Tournament",
           numTeams: taggedTeams.length,
           numGroups,
-          groups: [],
+          groups: preGroups, // empty → auto shuffle; populated → manual
           matches: [],
           knockoutGenerated: false,
         },
@@ -759,6 +938,73 @@ export function AdminView() {
               teams={allTeams}
               onTeamsChange={setAllTeams}
             />
+
+            {/* Group Assignment Mode */}
+            <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-black uppercase text-xs tracking-widest text-gray-500">
+                    Group Assignment
+                  </h3>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {groupMode === "auto"
+                      ? "Teams will be randomly distributed into groups."
+                      : "You choose which team goes in which group."}
+                  </p>
+                </div>
+                <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs font-black">
+                  <button
+                    onClick={() => setGroupMode("auto")}
+                    className={`px-3 py-1.5 transition-colors ${
+                      groupMode === "auto"
+                        ? "bg-[#0a1628] text-[#b8e01a]"
+                        : "bg-white text-gray-500 hover:bg-gray-50"
+                    }`}
+                  >
+                    AUTO
+                  </button>
+                  <button
+                    onClick={() => setGroupMode("manual")}
+                    className={`px-3 py-1.5 transition-colors border-l border-gray-200 ${
+                      groupMode === "manual"
+                        ? "bg-[#0a1628] text-[#b8e01a]"
+                        : "bg-white text-gray-500 hover:bg-gray-50"
+                    }`}
+                  >
+                    MANUAL
+                  </button>
+                </div>
+              </div>
+
+              {groupMode === "manual" && (
+                <>
+                  <p className="text-xs text-gray-400">
+                    Tap a team, then tap a group to place it. Tap ✕ on a team to move it back.
+                  </p>
+                  <ManualGroupAssigner
+                    teams={allTeams}
+                    numGroups={
+                      allTeams.length <= 8 ? 2
+                      : allTeams.length <= 16 ? 4
+                      : allTeams.length <= 24 ? 4
+                      : 8
+                    }
+                    assign={manualAssign}
+                    onAssign={(teamId, groupIdx) => {
+                      setManualAssign((prev) => {
+                        const next = { ...prev };
+                        if (groupIdx == null) {
+                          delete next[teamId];
+                        } else {
+                          next[teamId] = groupIdx;
+                        }
+                        return next;
+                      });
+                    }}
+                  />
+                </>
+              )}
+            </div>
 
             {/* Sponsor Logos */}
             <div className="bg-white rounded-xl border border-gray-200 p-4">

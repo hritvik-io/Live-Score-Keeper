@@ -16,14 +16,18 @@ export function canEndMatch(a: number, b: number) {
 export function generateDraw(state: TournamentState): TournamentState {
   const newCategories = state.categories.map((cat) => {
     const catTeams = state.teams.filter(t => t.category === cat.id);
-    // Shuffle
-    const shuffled = [...catTeams].sort(() => Math.random() - 0.5);
-    
-    // Distribute into groups
-    const groups: string[][] = Array.from({ length: cat.numGroups }, () => []);
-    shuffled.forEach((team, idx) => {
-      groups[idx % cat.numGroups].push(team.id);
-    });
+
+    // Use pre-assigned groups if already populated (manual mode), otherwise shuffle
+    let groups: string[][];
+    if (cat.groups && cat.groups.length > 0 && cat.groups.some(g => g.length > 0)) {
+      groups = cat.groups;
+    } else {
+      const shuffled = [...catTeams].sort(() => Math.random() - 0.5);
+      groups = Array.from({ length: cat.numGroups }, () => []);
+      shuffled.forEach((team, idx) => {
+        groups[idx % cat.numGroups].push(team.id);
+      });
+    }
 
     const matches: Match[] = [];
     let matchIdx = 0;
