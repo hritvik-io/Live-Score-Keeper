@@ -888,6 +888,13 @@ export function AdminView() {
             alt="Ahmedabad Pickleball Slam"
             className="h-10 w-10 object-contain rounded-lg"
           />
+          {(logos as any)?.headerBanner && (
+            <img
+              src={(logos as any).headerBanner}
+              alt="Sponsor"
+              className="h-9 object-contain rounded-md"
+            />
+          )}
           <div>
             <div className="font-black text-sm uppercase tracking-wider leading-tight">
               Admin <span className="text-[#b8e01a]">Scorer</span>
@@ -1007,26 +1014,50 @@ export function AdminView() {
             </div>
 
             {/* Sponsor Logos */}
-            <div className="bg-white rounded-xl border border-gray-200 p-4">
-              <h3 className="font-black uppercase text-xs tracking-widest text-gray-500 mb-3">
+            <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-4">
+              <h3 className="font-black uppercase text-xs tracking-widest text-gray-500">
                 Sponsor Logos
               </h3>
-              <div className="flex justify-around">
-                <LogoSlot
-                  label="Left Sponsor"
-                  value={currentLogos?.funrun ?? null}
-                  onChange={(v) => handleLogoChange("funrun", v)}
-                />
-                <LogoSlot
-                  label="Center"
-                  value={currentLogos?.picklewars ?? null}
-                  onChange={(v) => handleLogoChange("picklewars", v)}
-                />
-                <LogoSlot
-                  label="Right Sponsor"
-                  value={currentLogos?.always ?? null}
-                  onChange={(v) => handleLogoChange("always", v)}
-                />
+
+              {/* Header banner — shown next to tournament logo in the top bar */}
+              <div className="border border-gray-100 rounded-xl p-3 bg-gray-50">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                  Header Banner <span className="text-[#b8e01a] ml-1">★</span>
+                </p>
+                <p className="text-xs text-gray-400 mb-3">
+                  Appears beside the Ahmedabad Pickleball Slam logo in the top bar of every screen.
+                </p>
+                <div className="flex justify-center">
+                  <LogoSlot
+                    label="Banner"
+                    value={(currentLogos as any)?.headerBanner ?? null}
+                    onChange={(v) => handleLogoChange("headerBanner" as any, v)}
+                  />
+                </div>
+              </div>
+
+              {/* Display-screen sponsor logos */}
+              <div>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                  Display Screen Sponsors
+                </p>
+                <div className="flex justify-around">
+                  <LogoSlot
+                    label="Left Sponsor"
+                    value={currentLogos?.funrun ?? null}
+                    onChange={(v) => handleLogoChange("funrun", v)}
+                  />
+                  <LogoSlot
+                    label="Center"
+                    value={currentLogos?.picklewars ?? null}
+                    onChange={(v) => handleLogoChange("picklewars", v)}
+                  />
+                  <LogoSlot
+                    label="Right Sponsor"
+                    value={currentLogos?.always ?? null}
+                    onChange={(v) => handleLogoChange("always", v)}
+                  />
+                </div>
               </div>
             </div>
 

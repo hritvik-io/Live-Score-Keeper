@@ -154,6 +154,9 @@ export function DisplayView() {
         {/* Center */}
         <div className="flex-1 flex items-center justify-center gap-5">
           <img src="/logo.jpeg" alt="Ahmedabad Pickleball Slam" className="h-16 object-contain rounded-xl shadow-[0_0_30px_rgba(184,224,26,0.25)]" />
+          {(logos as any)?.headerBanner && (
+            <img src={(logos as any).headerBanner} alt="Sponsor" className="h-14 object-contain rounded-lg" />
+          )}
           <div className="text-center">
             <h1 className="text-3xl font-black uppercase tracking-widest leading-tight">
               Ahmedabad <span className="text-[#b8e01a]">Pickleball</span> Slam
