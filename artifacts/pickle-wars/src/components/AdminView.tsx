@@ -757,6 +757,7 @@ export function AdminView() {
         expectedPin={actualPin!}
         onUnlocked={() => setPinUnlocked(true)}
         onViewOnly={() => setViewOnly(true)}
+        loginBanner={(logos as any)?.loginBanner ?? null}
       />
     );
   }
@@ -1034,6 +1035,54 @@ export function AdminView() {
                     onChange={(v) => handleLogoChange("headerBanner" as any, v)}
                   />
                 </div>
+              </div>
+
+              {/* Pre-match banner — full-width horizontal, shown on big display before matches start */}
+              <div className="border border-gray-100 rounded-xl p-3 bg-gray-50">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                  Pre-Match Banner <span className="text-blue-500 ml-1">📺</span>
+                </p>
+                <p className="text-xs text-gray-400 mb-3">
+                  Large horizontal image shown on the display screen when no matches are live yet. Great for a sponsor banner or event graphic.
+                </p>
+                <div className="flex justify-center">
+                  <LogoSlot
+                    label="Upload"
+                    value={(currentLogos as any)?.preBanner ?? null}
+                    onChange={(v) => handleLogoChange("preBanner" as any, v)}
+                  />
+                </div>
+                {(currentLogos as any)?.preBanner && (
+                  <img
+                    src={(currentLogos as any).preBanner}
+                    alt="Pre-match banner preview"
+                    className="mt-3 w-full rounded-lg object-contain max-h-28 border border-gray-200"
+                  />
+                )}
+              </div>
+
+              {/* Login page banner — shown below Watch Live on the welcome/PIN screen */}
+              <div className="border border-gray-100 rounded-xl p-3 bg-gray-50">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                  Login Page Banner <span className="text-purple-500 ml-1">🔐</span>
+                </p>
+                <p className="text-xs text-gray-400 mb-3">
+                  Shown below the "Watch Live" button on the welcome screen when users first open the app.
+                </p>
+                <div className="flex justify-center">
+                  <LogoSlot
+                    label="Upload"
+                    value={(currentLogos as any)?.loginBanner ?? null}
+                    onChange={(v) => handleLogoChange("loginBanner" as any, v)}
+                  />
+                </div>
+                {(currentLogos as any)?.loginBanner && (
+                  <img
+                    src={(currentLogos as any).loginBanner}
+                    alt="Login banner preview"
+                    className="mt-3 w-full rounded-lg object-contain max-h-28 border border-gray-200"
+                  />
+                )}
               </div>
 
               {/* Display-screen sponsor logos */}

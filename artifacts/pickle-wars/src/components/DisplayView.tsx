@@ -199,10 +199,20 @@ export function DisplayView() {
           </div>
 
           {allLiveMatches.length === 0 ? (
-            <div className="flex-1 border-2 border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center gap-4 text-white/20">
-              <img src="/logo.jpeg" alt="" className="h-24 opacity-20" />
-              <p className="font-black uppercase tracking-widest text-sm">No live matches</p>
-              <p className="text-xs">Waiting for matches to begin...</p>
+            <div className="flex-1 rounded-2xl flex flex-col items-center justify-center gap-6 overflow-hidden">
+              {(logos as any)?.preBanner ? (
+                <img
+                  src={(logos as any).preBanner}
+                  alt="Event Banner"
+                  className="w-full max-h-full object-contain rounded-2xl"
+                />
+              ) : (
+                <div className="border-2 border-dashed border-white/10 rounded-2xl w-full flex-1 flex flex-col items-center justify-center gap-4 text-white/20">
+                  <img src="/logo.jpeg" alt="" className="h-24 opacity-20" />
+                  <p className="font-black uppercase tracking-widest text-sm">No live matches</p>
+                  <p className="text-xs">Waiting for matches to begin...</p>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-4 overflow-y-auto">

@@ -4,9 +4,10 @@ interface Props {
   expectedPin: string;
   onUnlocked: () => void;
   onViewOnly: () => void;
+  loginBanner?: string | null;
 }
 
-export function PinGate({ expectedPin, onUnlocked, onViewOnly }: Props) {
+export function PinGate({ expectedPin, onUnlocked, onViewOnly, loginBanner }: Props) {
   const [showPin, setShowPin] = useState(false);
   const [digits, setDigits] = useState(["", "", "", ""]);
   const [error, setError] = useState(false);
@@ -84,6 +85,15 @@ export function PinGate({ expectedPin, onUnlocked, onViewOnly }: Props) {
           >
             Scorer / Admin login
           </button>
+
+          {/* Login page sponsor banner */}
+          {loginBanner && (
+            <img
+              src={loginBanner}
+              alt="Sponsor"
+              className="w-full max-w-xs rounded-2xl object-contain mt-2 shadow-lg"
+            />
+          )}
         </>
       ) : (
         <>
